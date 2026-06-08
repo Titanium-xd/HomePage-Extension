@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Tab</title>
+    <style>
+        :root {
+            --bg-image: url('wallpaper.jpg'); 
+            --glass: rgba(0, 0, 0, 0.4); 
+            --blur: blur(15px);
+            --glow-yellow: #ffeb3b;
+        }
+
+        body { margin: 0; padding: 0; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 15vh; background-color: #1a1a1a; background-image: var(--bg-image); background-repeat: no-repeat; background-position: center center; background-size: cover; background-attachment: fixed; font-family: 'Segoe UI', sans-serif; color: white; overflow: hidden; user-select: none; }
+
+        .toggle-btn { position: fixed; top: 30px; left: 50%; transform: translateX(-50%); width: 44px; height: 44px; background: rgba(0, 0, 0, 0.2); backdrop-filter: var(--blur); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, 0.7); cursor: pointer; z-index: 50; transition: all 0.2s ease; }
+        .toggle-btn:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); color: white; transform: translateX(-50%) scale(1.05); box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+
+        /* Grid */
+        .grid-container { transition: all 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); opacity: 1; transform: translateY(0) scale(1); pointer-events: all; }
+        .grid-container.hidden { opacity: 0; transform: translateY(-40px) scale(0.95); pointer-events: none; }
+        .grid { display: grid; grid-template-columns: repeat(7, 50px); gap: 25px 35px; justify-content: center; }
+        .shortcut-wrapper { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 50px; }
+        .shortcut { width: 42px; height: 42px; background: var(--glass); backdrop-filter: var(--blur); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none; color: white; transition: all 0.15s ease; cursor: pointer; }
+        .shortcut:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.2); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .shortcut img, .shortcut svg { width: 22px; height: 22px; border-radius: 4px; pointer-events: none; }
+        .shortcut-label { font-size: 11px; color: rgba(255, 255, 255, 0.9); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+
+        /* F1 Tracker & Calendar Panel */
+        .f1-container { position: fixed; bottom: 25px; right: 25px; z-index: 50; display: flex; flex-direction: column; align-items: flex-end; }
+        
+        /* NEW: Spacing and Scale/Slide Animation */
+        .f1-calendar-panel { position: absolute; right: 295px; bottom: 44px; background: rgba(15, 15, 15, 0.95); backdrop-filter: var(--blur); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 16px; width: 260px; height: 350px; opacity: 0; pointer-events: none; transform: translateX(30px) scale(0.95); transform-origin: bottom right; transition: all 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28); padding: 15px; box-sizing: border-box; display: flex; flex-direction: column; box-shadow: -5px 10px 30px rgba(0,0,0,0.5); }
+        .f1-calendar-panel.active { opacity: 1; pointer-events: all; transform: translateX(0) scale(1); }
+        
+        .f1-calendar-btn { background: transparent; border: none; color: white; cursor: pointer; padding: 4px; border-radius: 6px; transition: 0.2s; position: absolute; left: 0; top: -4px; display: flex; align-items: center; justify-content: center; }
+        .f1-calendar-btn:hover { background: rgba(255,255,255,0.1); transform: scale(1.1); }
+        
+        #f1-calendar-list { overflow-y: auto; flex-grow: 1; padding-right: 5px; display: flex; flex-direction: column; gap: 8px; }
+        #f1-calendar-list::-webkit-scrollbar { width: 4px; }
+        #f1-calendar-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+        
+        /* NEW: Gradient Backgrounds */
+        .cal-race-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 10px 12px; border-radius: 8px; margin-bottom: 6px; }
+        .cal-race-past { background: linear-gradient(90deg, rgba(255, 107, 107, 0.2) 0%, rgba(0,0,0,0) 85%); border: 1px solid rgba(255, 107, 107, 0.1); color: rgba(255,255,255,0.6); }
+        .cal-race-future { background: linear-gradient(90deg, rgba(74, 222, 128, 0.25) 0%, rgba(0,0,0,0) 85%); border: 1px solid rgba(74, 222, 128, 0.15); color: white; }
+        .cal-race-date { font-family: 'Consolas', monospace; font-size: 11px; opacity: 0.9; }
+
+        .f1-details { background: rgba(15, 15, 15, 0.9); backdrop-filter: var(--blur); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 16px; width: 260px; max-height: 0; opacity: 0; overflow: hidden; margin-bottom: 10px; padding: 0; box-shadow: 0 10px 30px rgba(0,0,0,0.5); transition: max-height 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28), opacity 0.3s ease, padding 0.3s ease; transform-origin: bottom right; pointer-events: none; }
+        .f1-details.active { max-height: 350px; opacity: 1; padding: 15px; pointer-events: all; }
+        .f1-widget { background: var(--glass); backdrop-filter: var(--blur); border: 1px solid rgba(255, 255, 255, 0.1); padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.8); letter-spacing: 0.5px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: all 0.2s; cursor: pointer; }
+        .f1-widget:hover { color: white; background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.2); transform: translateY(-2px); }
+        .f1-title { font-weight: 600; font-size: 13px; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 8px; color: white; text-align: right; position: relative; }
+        .session-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px dotted rgba(255,255,255,0.1); }
+        .session-row:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .session-name { font-weight: 500; }
+        .session-time { font-family: 'Consolas', monospace; }
+        .past-session { color: #ff6b6b; opacity: 0.7; }
+        .future-session { color: #4ade80; text-shadow: 0 0 8px rgba(74, 222, 128, 0.3); }
+
+        /* Notes Manager (Left) */
+        .notes-trigger-zone { position: fixed; top: 0; left: 0; width: 15px; height: 100vh; z-index: 60; }
+        .notes-panel { position: fixed; top: 50%; left: 0; transform: translateY(-50%) translateX(-100%); width: 340px; height: 65vh; background: rgba(15, 15, 15, 0.85); backdrop-filter: var(--blur); border: 1px solid rgba(255, 255, 255, 0.15); border-left: none; border-radius: 0 20px 20px 0; display: flex; flex-direction: column; z-index: 61; box-shadow: 10px 0 30px rgba(0,0,0,0.5); transition: transform 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.1); overflow: hidden; }
+        .notes-panel.active { transform: translateY(-50%) translateX(0); }
+        .notes-view { position: absolute; top: 0; left: 0; width: 100%; height: 100%; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; transition: transform 0.3s ease, opacity 0.3s ease; }
+        #view-list { transform: translateX(0); opacity: 1; pointer-events: all; }
+        #view-editor { transform: translateX(100%); opacity: 0; pointer-events: none; }
+        .notes-panel.editing #view-list { transform: translateX(-100%); opacity: 0; pointer-events: none; }
+        .notes-panel.editing #view-editor { transform: translateX(0); opacity: 1; pointer-events: all; }
+        .notes-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; margin-bottom: 15px; }
+        .notes-header h3 { margin: 0; font-size: 14px; font-weight: 500; letter-spacing: 1px; color: rgba(255,255,255,0.8); }
+        .btn-icon { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; border-radius: 8px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; font-size: 18px; line-height: 1; }
+        .btn-icon:hover { background: white; color: black; }
+        .notes-list { flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 5px; }
+        .notes-list::-webkit-scrollbar { width: 4px; }
+        .notes-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+        .note-item { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; overflow: hidden; transition: border-color 0.2s; }
+        .note-item:hover { border-color: rgba(255,255,255,0.2); }
+        .note-title-bar { padding: 12px 15px; cursor: pointer; font-size: 13px; font-weight: 500; display: flex; justify-content: space-between; align-items: center; }
+        .note-dropdown { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0, 1, 0, 1), padding 0.3s ease; background: rgba(0,0,0,0.2); }
+        .note-item.expanded .note-dropdown { max-height: 400px; padding: 10px 15px 15px 15px; transition: max-height 0.4s ease-in-out, padding 0.3s ease; overflow-y: auto; }
+        .note-preview-text { font-size: 13px; line-height: 1.5; margin-bottom: 12px; word-wrap: break-word; white-space: pre-wrap; }
+        .note-item-actions { display: flex; gap: 8px; justify-content: flex-end; }
+        .note-item-actions button { background: rgba(255,255,255,0.1); border: none; color: white; padding: 5px 10px; border-radius: 5px; font-size: 11px; cursor: pointer; transition: 0.2s; }
+        .note-item-actions button:hover { background: rgba(255,255,255,0.2); }
+        .note-item-actions .btn-del:hover { background: rgba(255, 60, 60, 0.4); }
+        .editor-input-title { width: 100%; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.2); color: white; font-size: 16px; font-weight: 500; padding: 10px 0; margin-bottom: 10px; outline: none; font-family: inherit; }
+        .editor-input-title::placeholder { color: rgba(255,255,255,0.3); }
+        .editor-toolbar { display: flex; gap: 8px; margin-bottom: 15px; align-items: center; background: rgba(0,0,0,0.3); padding: 8px; border-radius: 8px; }
+        .editor-toolbar input[type="color"] { width: 24px; height: 24px; border: none; border-radius: 4px; cursor: pointer; padding: 0; background: transparent; }
+        .editor-toolbar input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+        .editor-toolbar input[type="color"]::-webkit-color-swatch { border: 1px solid rgba(255,255,255,0.3); border-radius: 4px; }
+        .editor-toolbar select, .editor-toolbar input[type="number"] { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; border-radius: 4px; padding: 4px; font-size: 12px; outline: none; cursor: pointer; }
+        .editor-toolbar select option { background: #1a1a1a; color: white; }
+        .editor-toolbar input[type="number"] { width: 45px; }
+        .editor-textarea { flex-grow: 1; background: transparent; border: none; color: white; line-height: 1.5; resize: none; outline: none; padding-right: 5px; font-family: inherit; margin-bottom: 15px; }
+        .editor-textarea::-webkit-scrollbar { width: 4px; }
+        .editor-textarea::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+        .editor-actions { display: flex; justify-content: flex-end; gap: 10px; }
+        .editor-actions button { padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.2s; }
+
+        /* --- REMINDERS CREATOR (Right) --- */
+        .reminders-trigger-zone { position: fixed; top: 0; right: 0; width: 15px; height: 100vh; z-index: 60; }
+        .reminders-panel { position: fixed; top: 15vh; right: 0; transform: translateX(100%); width: 340px; height: auto; max-height: 60vh; background: rgba(15, 15, 15, 0.85); backdrop-filter: var(--blur); border: 1px solid rgba(255, 255, 255, 0.15); border-right: none; border-radius: 20px 0 0 20px; display: flex; flex-direction: column; z-index: 61; box-shadow: -10px 0 30px rgba(0,0,0,0.5); transition: transform 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.1); padding: 20px; box-sizing: border-box; overflow-y: auto; }
+        .reminders-panel::-webkit-scrollbar { width: 4px; }
+        .reminders-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+        .reminders-panel.active { transform: translateX(0); }
+        .reminders-panel h3 { margin: 0 0 15px 0; font-size: 14px; font-weight: 500; letter-spacing: 1px; color: rgba(255,255,255,0.8); border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; }
+        .reminder-input { width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); color: white; font-size: 13px; padding: 10px 12px; margin-bottom: 12px; border-radius: 8px; outline: none; box-sizing: border-box; font-family: inherit; transition: border 0.2s; }
+        .reminder-input:focus { border-color: rgba(255,255,255,0.4); }
+        .time-mode-toggle { display: flex; background: rgba(0,0,0,0.4); border-radius: 8px; margin-bottom: 15px; padding: 4px; }
+        .time-mode-btn { flex: 1; background: transparent; border: none; color: rgba(255,255,255,0.6); font-size: 12px; padding: 6px; cursor: pointer; border-radius: 6px; transition: 0.2s; font-family: inherit; }
+        .time-mode-btn.active { background: rgba(255,255,255,0.15); color: white; font-weight: 500; }
+        .time-section { display: none; gap: 10px; margin-bottom: 15px; }
+        .time-section.active { display: flex; }
+        .duration-inputs { display: flex; gap: 10px; width: 100%; align-items: center; justify-content: center; }
+        .duration-box { display: flex; flex-direction: column; align-items: center; gap: 4px; background: rgba(255,255,255,0.05); padding: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); flex: 1; }
+        .duration-box input { background: transparent; border: none; color: white; font-size: 20px; font-weight: 600; width: 40px; text-align: center; outline: none; font-family: 'Consolas', monospace; }
+        .duration-box span { font-size: 10px; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 1px; }
+        .exact-input-box { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; background: rgba(255,255,255,0.05); padding: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); }
+        .exact-input-box input[type="time"] { background: transparent; border: none; color: white; font-size: 20px; font-weight: 600; outline: none; font-family: 'Consolas', monospace; cursor: pointer; }
+        .exact-input-box input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
+
+        /* --- ACTIVE REMINDERS STACK WITH ANIMATED WINDOWS --- */
+        .active-reminders-stack { position: fixed; top: 30px; right: 30px; display: flex; flex-direction: column; gap: 12px; z-index: 55; transition: transform 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.1); }
+        .active-reminders-stack.shifted { transform: translateX(-360px); }
+
+        /* The flex layout naturally pushes down lower items when an upper panel opens */
+        .reminder-row { display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 15px; }
+        
+        .reminder-circle-wrapper { position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.2s; flex-shrink: 0; }
+        .reminder-circle-wrapper:hover { transform: scale(1.05); }
+        .reminder-ring { transform: rotate(-90deg); width: 44px; height: 44px; }
+        .reminder-ring circle { fill: rgba(0,0,0,0.4); stroke-width: 3; }
+        .ring-bg { stroke: rgba(255,255,255,0.1); }
+        .ring-progress { stroke: white; stroke-linecap: round; stroke-dasharray: 119.38; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
+        
+        /* Inline SVG Icon container */
+        .reminder-inner-icon { position: absolute; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+        .rem-icon-svg { width: 18px; height: 18px; color: white; transition: all 0.3s ease; }
+
+        /* Detail Panel (Expands to the left) */
+        .reminder-detail-panel { background: rgba(15, 15, 15, 0.95); backdrop-filter: var(--blur); border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; width: 0; max-height: 0; opacity: 0; overflow: hidden; padding: 0; box-sizing: border-box; transition: all 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.1); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+        .reminder-row.open .reminder-detail-panel { width: 260px; max-height: 250px; opacity: 1; padding: 15px; pointer-events: all; }
+        
+        /* Finished State Glow Effects */
+        .reminder-row.finished .ring-progress { stroke: var(--glow-yellow); filter: drop-shadow(0 0 6px rgba(255, 235, 59, 0.8)); }
+        .reminder-row.finished .rem-icon-svg { color: var(--glow-yellow); filter: drop-shadow(0 0 8px rgba(255, 235, 59, 0.8)); }
+        .reminder-row.finished .reminder-detail-panel { box-shadow: 0 0 25px rgba(255, 235, 59, 0.15); border-color: rgba(255, 235, 59, 0.4); }
+        .reminder-row.finished .rem-detail-value { color: var(--glow-yellow) !important; }
+
+        /* Detail Panel Inner Elements */
+        .rem-detail-title { font-size: 14px; font-weight: 600; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .rem-detail-desc { font-size: 12px; color: #aaa; margin-bottom: 8px; word-wrap: break-word; }
+        .rem-detail-row-data { display: flex; justify-content: space-between; font-size: 12px; }
+        .rem-detail-label { color: rgba(255,255,255,0.6); }
+        .rem-detail-value { font-family: 'Consolas', monospace; color: #7AB2B2; }
+        
+        .rem-detail-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+        .rem-detail-actions button { padding: 6px 12px; border-radius: 6px; border: none; font-size: 11px; cursor: pointer; transition: 0.2s; font-weight: 500; }
+        .rem-btn-close { background: rgba(255,255,255,0.1); color: white; }
+        .rem-btn-close:hover { background: rgba(255,255,255,0.2); }
+        .rem-btn-delete { background: rgba(255, 60, 60, 0.2); color: #ff6b6b; }
+        .rem-btn-delete:hover { background: rgba(255, 60, 60, 0.5); color: white; }
+
+        /* Tooltip (Hides when panel is open) */
+        .reminder-tooltip { position: absolute; right: 55px; top: 50%; transform: translateY(-50%); background: rgba(15, 15, 15, 0.9); backdrop-filter: var(--blur); border: 1px solid rgba(255,255,255,0.15); padding: 8px 12px; border-radius: 8px; color: white; font-size: 12px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; box-shadow: 0 4px 15px rgba(0,0,0,0.3); display: flex; flex-direction: column; gap: 2px; }
+        .reminder-circle-wrapper:hover .reminder-tooltip { opacity: 1; transform: translateY(-50%) translateX(-5px); }
+        .reminder-row.open .reminder-tooltip { display: none !important; }
+        .tooltip-title { font-weight: 600; }
+        .tooltip-time { font-family: 'Consolas', monospace; color: #7AB2B2; }
+
+        /* Modals and Context Menu */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 100; }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        .modal-content { background: rgba(20, 20, 20, 0.85); backdrop-filter: var(--blur); border: 1px solid rgba(255, 255, 255, 0.15); padding: 25px; border-radius: 16px; width: 300px; display: flex; flex-direction: column; gap: 15px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); transform: translateY(15px) scale(0.95); transition: transform 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.28); }
+        .modal-overlay.active .modal-content { transform: translateY(0) scale(1); }
+        .modal-content h3 { margin: 0; font-size: 16px; font-weight: 500; }
+        .modal-content input { background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.1); padding: 12px 15px; border-radius: 10px; color: white; outline: none; font-size: 13px; transition: border 0.2s; }
+        .modal-content input:focus { border-color: rgba(255, 255, 255, 0.4); }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 5px; }
+        .modal-actions button { padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.2s; }
+        .btn-cancel { background: transparent; color: white; border: 1px solid rgba(255,255,255,0.2); }
+        .btn-cancel:hover { background: rgba(255,255,255,0.1); }
+        .btn-save { background: white; color: black; }
+        .btn-save:hover { background: #e0e0e0; }
+        .context-menu { position: fixed; background: rgba(30, 30, 30, 0.85); backdrop-filter: var(--blur); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 2px; min-width: 140px; z-index: 1000; opacity: 0; pointer-events: none; transform: scale(0.95); transition: opacity 0.1s ease, transform 0.1s ease; transform-origin: top left; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+        .context-menu.active { opacity: 1; pointer-events: all; transform: scale(1); }
+        .context-item { padding: 10px 12px; color: white; font-size: 13px; border-radius: 6px; cursor: pointer; transition: background 0.15s; }
+        .context-item:hover { background: rgba(255, 255, 255, 0.1); }
+        .context-item.danger:hover { background: rgba(255, 60, 60, 0.2); color: #ff6b6b; }
+    </style>
+</head>
+<body>
+
+    <div class="toggle-btn" id="toggle-grid" title="Toggle Shortcuts">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+    </div>
+
+    <div class="active-reminders-stack" id="reminders-stack"></div>
+
+    <div class="notes-trigger-zone" id="notes-trigger"></div>
+    <div class="notes-panel" id="notes-panel">
+        <div id="view-list" class="notes-view">
+            <div class="notes-header">
+                <h3>NOTES</h3>
+                <button class="btn-icon" id="btn-new-note" title="New Note">+</button>
+            </div>
+            <div class="notes-list" id="notes-list-container"></div>
+        </div>
+        <div id="view-editor" class="notes-view">
+            <input type="text" id="editor-title" class="editor-input-title" placeholder="Note Title...">
+            <div class="editor-toolbar">
+                <input type="color" id="editor-color" value="#ffffff" title="Text Color">
+                <select id="editor-font" title="Font Family">
+                    <option value="'Segoe UI', sans-serif">Default</option>
+                    <option value="monospace">Code (Mono)</option>
+                    <option value="'Times New Roman', serif">Serif</option>
+                    <option value="Comic Sans MS">Comic</option>
+                </select>
+                <input type="number" id="editor-size" value="13" min="10" max="36" title="Font Size">
+                <span style="font-size: 11px; color: #888; margin-left: auto;">px</span>
+            </div>
+            <textarea id="editor-body" class="editor-textarea" placeholder="Start typing..."></textarea>
+            <div class="editor-actions">
+                <button class="btn-cancel" id="btn-cancel-note">Back</button>
+                <button class="btn-save" id="btn-save-note">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="reminders-trigger-zone" id="reminders-trigger-right"></div>
+    <div class="reminders-panel" id="reminders-panel-right">
+        <h3>NEW REMINDER</h3>
+        <input type="text" id="reminder-title" class="reminder-input" placeholder="What to remember?">
+        <input type="text" id="reminder-desc" class="reminder-input" placeholder="Description (Optional)">
+        
+        <div class="time-mode-toggle">
+            <button class="time-mode-btn active" id="btn-mode-duration">In...</button>
+            <button class="time-mode-btn" id="btn-mode-exact">At...</button>
+        </div>
+        <div class="time-section active" id="section-duration">
+            <div class="duration-inputs">
+                <div class="duration-box">
+                    <input type="number" id="rem-hours" value="0" min="0" max="99">
+                    <span>Hours</span>
+                </div>
+                <div style="font-weight: bold; color: rgba(255,255,255,0.5);">:</div>
+                <div class="duration-box">
+                    <input type="number" id="rem-mins" value="15" min="0" max="59">
+                    <span>Mins</span>
+                </div>
+            </div>
+        </div>
+        <div class="time-section" id="section-exact">
+            <div class="exact-input-box">
+                <input type="time" id="rem-exact-time">
+                <span>Clock Time</span>
+            </div>
+        </div>
+        <div class="editor-actions">
+            <button class="btn-cancel" id="btn-cancel-reminder">Clear</button>
+            <button class="btn-save" id="btn-save-reminder">Set</button>
+        </div>
+    </div>
+
+    <div class="grid-container" id="grid-container">
+        <div class="grid" id="shortcut-grid"></div>
+    </div>
+
+    <div class="f1-container" id="f1-container">
+        <div class="f1-calendar-panel" id="f1-calendar-panel">
+            <div class="f1-title" style="text-align: center; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 8px; margin-bottom: 10px;">2026 Calendar</div>
+            <div id="f1-calendar-list"></div>
+        </div>
+        
+        <div class="f1-details" id="f1-details"></div>
+        <div class="f1-widget" id="f1-widget">🏎️ Calculating...</div>
+    </div>
+
+    <div class="modal-overlay" id="add-modal">
+        <div class="modal-content">
+            <h3 id="modal-title">Add New Shortcut</h3>
+            <input type="text" id="site-name" placeholder="Name">
+            <input type="text" id="site-url" placeholder="Address">
+            <input type="text" id="site-icon" placeholder="Custom Icon URL (Optional)">
+            <div class="modal-actions">
+                <button class="btn-cancel" id="btn-cancel">Cancel</button>
+                <button class="btn-save" id="btn-save">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="context-menu" id="context-menu">
+        <div class="context-item" id="ctx-edit">Edit Shortcut</div>
+        <div class="context-item danger" id="ctx-remove">Remove</div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

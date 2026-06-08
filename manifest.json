@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Aesthetic Start Page",
+  "version": "1.2",
+  "description": "Minimal custom new tab with persistent shortcuts",
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "img-src 'self' https://cdn.simpleicons.org https://api.iconify.design https://*.google.com https://icons.duckduckgo.com https://img.icons8.com data:; script-src 'self'; object-src 'none';"
+  }
+}
