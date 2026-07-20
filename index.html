@@ -18,7 +18,7 @@
         .toggle-btn:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); color: white; transform: translateX(-50%) scale(1.05); box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
 
         /* Grid */
-        .grid-container { transition: all 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); opacity: 1; transform: translateY(0) scale(1); pointer-events: all; }
+        .grid-container { position: relative; z-index: 1; transition: all 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); opacity: 1; transform: translateY(0) scale(1); pointer-events: all; }
         .grid-container.hidden { opacity: 0; transform: translateY(-40px) scale(0.95); pointer-events: none; }
         .grid { display: grid; grid-template-columns: repeat(7, 50px); gap: 25px 35px; justify-content: center; }
         .shortcut-wrapper { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 50px; }
@@ -59,6 +59,17 @@
         .past-session { color: #ff6b6b; opacity: 0.7; }
         .future-session { color: #4ade80; text-shadow: 0 0 8px rgba(74, 222, 128, 0.3); }
 
+        /* F1 Toggle Buttons */
+        .f1-widget-wrapper { display: flex; align-items: center; gap: 8px; transition: all 0.3s ease; }
+        .f1-widget-wrapper.hidden { opacity: 0; transform: translateX(20px); pointer-events: none; }
+        .f1-close-btn { background: rgba(0, 0, 0, 0.2); backdrop-filter: var(--blur); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, 0.6); cursor: pointer; transition: all 0.2s; opacity: 0; transform: translateX(-10px); }
+        .f1-widget-wrapper:hover .f1-close-btn { opacity: 1; transform: translateX(0); }
+        .f1-close-btn:hover { background: rgba(255, 60, 60, 0.4); color: white; border-color: rgba(255, 100, 100, 0.5); }
+        
+        .f1-restore-btn { position: fixed; bottom: 25px; right: 25px; z-index: 49; background: rgba(0, 0, 0, 0.1); backdrop-filter: blur(5px); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; opacity: 0.2; transition: all 0.2s; pointer-events: none; transform: scale(0.8); }
+        .f1-restore-btn.active { pointer-events: all; opacity: 0.3; transform: scale(1); }
+        .f1-restore-btn.active:hover { opacity: 1; background: rgba(0, 0, 0, 0.4); border-color: rgba(255, 255, 255, 0.2); box-shadow: 0 4px 15px rgba(0,0,0,0.3); transform: scale(1.1); }
+
         /* Notes Manager (Left) */
         .notes-trigger-zone { position: fixed; top: 0; left: 0; width: 15px; height: 100vh; z-index: 60; }
         .notes-panel { position: fixed; top: 50%; left: 0; transform: translateY(-50%) translateX(-100%); width: 340px; height: 65vh; background: rgba(15, 15, 15, 0.85); backdrop-filter: var(--blur); border: 1px solid rgba(255, 255, 255, 0.15); border-left: none; border-radius: 0 20px 20px 0; display: flex; flex-direction: column; z-index: 61; box-shadow: 10px 0 30px rgba(0,0,0,0.5); transition: transform 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.1); overflow: hidden; }
@@ -87,16 +98,50 @@
         .note-item-actions .btn-del:hover { background: rgba(255, 60, 60, 0.4); }
         .editor-input-title { width: 100%; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.2); color: white; font-size: 16px; font-weight: 500; padding: 10px 0; margin-bottom: 10px; outline: none; font-family: inherit; }
         .editor-input-title::placeholder { color: rgba(255,255,255,0.3); }
-        .editor-toolbar { display: flex; gap: 8px; margin-bottom: 15px; align-items: center; background: rgba(0,0,0,0.3); padding: 8px; border-radius: 8px; }
+        .editor-toolbar { display: flex; gap: 8px; margin-bottom: 15px; align-items: center; background: rgba(0,0,0,0.3); padding: 8px; border-radius: 8px; flex-wrap: wrap; }
+        .rte-btn { background: transparent; border: 1px solid transparent; color: white; width: 24px; height: 24px; border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; font-size: 12px; padding: 0; }
+        .rte-btn:hover, .rte-btn.active { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); }
+        .toolbar-divider { width: 1px; height: 18px; background: rgba(255,255,255,0.15); margin: 0 2px; }
+        
+        .custom-dropdown { position: relative; user-select: none; z-index: 15; }
+        .dropdown-selected { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; min-width: 60px; transition: 0.2s; }
+        .dropdown-selected:hover { background: rgba(255,255,255,0.1); }
+        .dropdown-selected::after { content: '▼'; font-size: 8px; margin-left: 8px; opacity: 0.6; }
+        .dropdown-options { position: absolute; top: calc(100% + 4px); left: 0; background: rgba(20,20,20,0.95); backdrop-filter: var(--blur); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); min-width: 100%; opacity: 0; pointer-events: none; transform: translateY(-10px); transition: all 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.28); z-index: 20; overflow: hidden; }
+        .custom-dropdown.active .dropdown-options { opacity: 1; pointer-events: all; transform: translateY(0); }
+        .dropdown-item { padding: 8px 12px; font-size: 11px; cursor: pointer; transition: 0.2s; white-space: nowrap; }
+        .dropdown-item:hover { background: rgba(255,255,255,0.1); }
+        
         .editor-toolbar input[type="color"] { width: 24px; height: 24px; border: none; border-radius: 4px; cursor: pointer; padding: 0; background: transparent; }
         .editor-toolbar input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
         .editor-toolbar input[type="color"]::-webkit-color-swatch { border: 1px solid rgba(255,255,255,0.3); border-radius: 4px; }
-        .editor-toolbar select, .editor-toolbar input[type="number"] { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; border-radius: 4px; padding: 4px; font-size: 12px; outline: none; cursor: pointer; }
-        .editor-toolbar select option { background: #1a1a1a; color: white; }
-        .editor-toolbar input[type="number"] { width: 45px; }
-        .editor-textarea { flex-grow: 1; background: transparent; border: none; color: white; line-height: 1.5; resize: none; outline: none; padding-right: 5px; font-family: inherit; margin-bottom: 15px; }
+        .editor-textarea { flex-grow: 1; background: transparent; border: none; color: white; line-height: 1.5; outline: none; padding-right: 5px; margin-bottom: 15px; overflow-y: auto; word-wrap: break-word; font-family: 'Segoe UI', sans-serif; font-size: 13px; }
+        .editor-textarea[placeholder]:empty:before { content: attr(placeholder); color: rgba(255,255,255,0.3); pointer-events: none; display: block; }
         .editor-textarea::-webkit-scrollbar { width: 4px; }
         .editor-textarea::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+        
+        .note-confirm-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; z-index: 20; border-radius: 0 20px 20px 0; }
+        .note-confirm-overlay.active { opacity: 1; pointer-events: all; }
+        .note-confirm-box { background: rgba(20,20,20,0.95); border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); transform: scale(0.9); transition: transform 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28); text-align: center; }
+        .note-confirm-overlay.active .note-confirm-box { transform: scale(1); }
+        .note-confirm-box p { margin: 0 0 15px 0; font-size: 14px; font-weight: 500; }
+        .note-confirm-actions { display: flex; gap: 10px; justify-content: center; }
+        .btn-del-confirm { background: rgba(255, 60, 60, 0.2); color: #ff6b6b; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; transition: 0.2s; }
+        .btn-del-confirm:hover { background: rgba(255, 60, 60, 0.5); color: white; }
+        
+        .notes-home-btn { position: fixed; bottom: 25px; left: 25px; z-index: 49; background: rgba(0, 0, 0, 0.1); backdrop-filter: blur(5px); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; opacity: 0.2; transition: all 0.2s; transform: scale(0.8); }
+        .notes-home-btn:hover { opacity: 1; background: rgba(0, 0, 0, 0.4); border-color: rgba(255, 255, 255, 0.2); box-shadow: 0 4px 15px rgba(0,0,0,0.3); transform: scale(1.1); }
+        
+        .floating-notes-stack { position: fixed; bottom: 70px; left: 25px; display: flex; flex-direction: column-reverse; gap: 10px; z-index: 48; opacity: 0; pointer-events: none; transform: translateY(20px); transition: all 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28); }
+        .floating-notes-stack.active { opacity: 1; pointer-events: all; transform: translateY(0); }
+        
+        .floating-note { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; width: 220px; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.2); transition: all 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28); cursor: pointer; color: rgba(255,255,255,0.9); }
+        .floating-note-title { padding: 12px 15px; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid transparent; transition: 0.3s; }
+        .floating-note-content { max-height: 0; padding: 0 15px; opacity: 0; font-size: 12px; color: rgba(255,255,255,0.7); overflow: hidden; transition: all 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28); word-wrap: break-word; }
+        
+        .floating-note:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.2); box-shadow: 0 15px 40px rgba(0,0,0,0.4); transform: translateX(5px); }
+        .floating-note:hover .floating-note-title { border-bottom-color: rgba(255,255,255,0.1); }
+        .floating-note:hover .floating-note-content { max-height: 300px; padding: 10px 15px 15px 15px; opacity: 1; overflow-y: auto; }
         .editor-actions { display: flex; justify-content: flex-end; gap: 10px; }
         .editor-actions button { padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.2s; }
 
@@ -131,23 +176,48 @@
         
         .reminder-circle-wrapper { position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.2s; flex-shrink: 0; }
         .reminder-circle-wrapper:hover { transform: scale(1.05); }
-        .reminder-ring { transform: rotate(-90deg); width: 44px; height: 44px; }
+        .reminder-ring { transform: rotate(-90deg); width: 44px; height: 44px; overflow: visible; }
         .reminder-ring circle { fill: rgba(0,0,0,0.4); stroke-width: 3; }
         .ring-bg { stroke: rgba(255,255,255,0.1); }
         .ring-progress { stroke: white; stroke-linecap: round; stroke-dasharray: 119.38; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
         
         /* Inline SVG Icon container */
         .reminder-inner-icon { position: absolute; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-        .rem-icon-svg { width: 18px; height: 18px; color: white; transition: all 0.3s ease; }
+        .rem-icon-svg { width: 18px; height: 18px; color: white; transition: all 0.3s ease; overflow: visible; transform-origin: center top; }
 
         /* Detail Panel (Expands to the left) */
         .reminder-detail-panel { background: rgba(15, 15, 15, 0.95); backdrop-filter: var(--blur); border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; width: 0; max-height: 0; opacity: 0; overflow: hidden; padding: 0; box-sizing: border-box; transition: all 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.1); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
         .reminder-row.open .reminder-detail-panel { width: 260px; max-height: 250px; opacity: 1; padding: 15px; pointer-events: all; }
         
+        @keyframes ring-glow-pulse {
+            0%, 100% { stroke: #ffeb3b; filter: drop-shadow(0 0 6px rgba(255, 235, 59, 0.8)); }
+            50% { stroke: #ff3b3b; filter: drop-shadow(0 0 8px rgba(255, 59, 59, 0.9)); }
+        }
+        
+        @keyframes alarm-ring {
+            0% { transform: rotate(0deg); color: #ffeb3b; filter: drop-shadow(0 0 8px rgba(255, 235, 59, 0.8)); }
+            10% { transform: rotate(-10deg); }
+            20% { transform: rotate(10deg); }
+            30% { transform: rotate(-10deg); color: #ff6b3b; filter: drop-shadow(0 0 10px rgba(255, 107, 59, 0.9)); }
+            40% { transform: rotate(10deg); }
+            50% { transform: rotate(-10deg); color: #ff3b3b; filter: drop-shadow(0 0 12px rgba(255, 59, 59, 1)); }
+            60% { transform: rotate(10deg); }
+            70% { transform: rotate(-10deg); color: #ff6b3b; filter: drop-shadow(0 0 10px rgba(255, 107, 59, 0.9)); }
+            80% { transform: rotate(10deg); }
+            90% { transform: rotate(-10deg); color: #ffeb3b; filter: drop-shadow(0 0 8px rgba(255, 235, 59, 0.8)); }
+            100% { transform: rotate(0deg); color: #ffeb3b; filter: drop-shadow(0 0 8px rgba(255, 235, 59, 0.8)); }
+        }
+
         /* Finished State Glow Effects */
-        .reminder-row.finished .ring-progress { stroke: var(--glow-yellow); filter: drop-shadow(0 0 6px rgba(255, 235, 59, 0.8)); }
-        .reminder-row.finished .rem-icon-svg { color: var(--glow-yellow); filter: drop-shadow(0 0 8px rgba(255, 235, 59, 0.8)); }
-        .reminder-row.finished .reminder-detail-panel { box-shadow: 0 0 25px rgba(255, 235, 59, 0.15); border-color: rgba(255, 235, 59, 0.4); }
+        .reminder-row.finished .ring-progress { animation: ring-glow-pulse 2s infinite ease-in-out; }
+        .reminder-row.finished .rem-icon-svg { animation: alarm-ring 2s infinite ease-in-out; }
+        .reminder-row.finished .reminder-detail-panel { box-shadow: 0 0 25px rgba(255, 59, 59, 0.2); border-color: rgba(255, 59, 59, 0.4); animation: panel-glow 2s infinite ease-in-out; }
+        
+        @keyframes panel-glow {
+            0%, 100% { box-shadow: 0 0 25px rgba(255, 235, 59, 0.15); border-color: rgba(255, 235, 59, 0.4); }
+            50% { box-shadow: 0 0 25px rgba(255, 59, 59, 0.2); border-color: rgba(255, 59, 59, 0.4); }
+        }
+        
         .reminder-row.finished .rem-detail-value { color: var(--glow-yellow) !important; }
 
         /* Detail Panel Inner Elements */
@@ -212,23 +282,66 @@
         <div id="view-editor" class="notes-view">
             <input type="text" id="editor-title" class="editor-input-title" placeholder="Note Title...">
             <div class="editor-toolbar">
+                <button class="rte-btn" data-command="bold" title="Bold" style="font-weight: bold;">B</button>
+                <button class="rte-btn" data-command="italic" title="Italic" style="font-style: italic;">I</button>
+                <button class="rte-btn" data-command="underline" title="Underline" style="text-decoration: underline;">U</button>
+                
+                <div class="toolbar-divider"></div>
+                
+                <div class="custom-dropdown" id="font-dropdown">
+                    <div class="dropdown-selected" id="font-selected">Default</div>
+                    <div class="dropdown-options" id="font-options">
+                        <div class="dropdown-item" data-val="'Segoe UI', sans-serif">Default</div>
+                        <div class="dropdown-item" data-val="monospace">Code (Mono)</div>
+                        <div class="dropdown-item" data-val="'Times New Roman', serif">Serif</div>
+                        <div class="dropdown-item" data-val="'Comic Sans MS', cursive">Comic</div>
+                    </div>
+                </div>
+                
+                <div class="custom-dropdown" id="size-dropdown">
+                    <div class="dropdown-selected" id="size-selected">13px</div>
+                    <div class="dropdown-options" id="size-options">
+                        <div class="dropdown-item" data-val="1">Small (10px)</div>
+                        <div class="dropdown-item" data-val="2">Normal (13px)</div>
+                        <div class="dropdown-item" data-val="3">Large (16px)</div>
+                        <div class="dropdown-item" data-val="4">Huge (18px)</div>
+                        <div class="dropdown-item" data-val="5">Giant (24px)</div>
+                    </div>
+                </div>
+                
                 <input type="color" id="editor-color" value="#ffffff" title="Text Color">
-                <select id="editor-font" title="Font Family">
-                    <option value="'Segoe UI', sans-serif">Default</option>
-                    <option value="monospace">Code (Mono)</option>
-                    <option value="'Times New Roman', serif">Serif</option>
-                    <option value="Comic Sans MS">Comic</option>
-                </select>
-                <input type="number" id="editor-size" value="13" min="10" max="36" title="Font Size">
-                <span style="font-size: 11px; color: #888; margin-left: auto;">px</span>
+                
+                <div class="toolbar-divider"></div>
+                
+                <button class="rte-btn" data-command="insertUnorderedList" title="Checklist">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                </button>
+                <button class="rte-btn" data-command="justifyLeft" title="Align Left">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="17" y1="10" x2="3" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="17" y1="18" x2="3" y2="18"></line></svg>
+                </button>
+                <button class="rte-btn" data-command="justifyCenter" title="Align Center">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="10" x2="6" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="18" y1="18" x2="6" y2="18"></line></svg>
+                </button>
             </div>
-            <textarea id="editor-body" class="editor-textarea" placeholder="Start typing..."></textarea>
+            <div id="editor-body" class="editor-textarea" contenteditable="true" placeholder="Start typing..."></div>
             <div class="editor-actions">
                 <button class="btn-cancel" id="btn-cancel-note">Back</button>
                 <button class="btn-save" id="btn-save-note">Save</button>
             </div>
         </div>
+    <div class="note-confirm-overlay" id="note-confirm-overlay">
+        <div class="note-confirm-box">
+            <p>Delete this note?</p>
+            <div class="note-confirm-actions">
+                <button class="btn-cancel" id="btn-confirm-cancel">Cancel</button>
+                <button class="btn-del-confirm" id="btn-confirm-delete">Delete</button>
+            </div>
+        </div>
     </div>
+    </div> <!-- Close notes-panel -->
+    
+    <button class="notes-home-btn" id="notes-home-btn" title="Toggle Floating Notes"><img src="4chan.svg" style="width:16px; height:16px; filter:invert(1); opacity: 0.9;" alt="Notes"></button>
+    <div class="floating-notes-stack" id="floating-notes-stack"></div>
 
     <div class="reminders-trigger-zone" id="reminders-trigger-right"></div>
     <div class="reminders-panel" id="reminders-panel-right">
@@ -276,8 +389,15 @@
         </div>
         
         <div class="f1-details" id="f1-details"></div>
-        <div class="f1-widget" id="f1-widget">🏎️ Calculating...</div>
+        <div class="f1-widget-wrapper" id="f1-widget-wrapper">
+            <div class="f1-widget" id="f1-widget"><img src="meteor.svg" style="width:16px; height:16px; filter:invert(1); vertical-align: middle; margin-bottom: 2px; margin-right: 4px;" alt="F1"> Calculating...</div>
+            <button class="f1-close-btn" id="f1-close-btn" title="Hide F1 Widget">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+        </div>
     </div>
+    
+    <button class="f1-restore-btn" id="f1-restore-btn" title="Restore F1 Widget"><img src="meteor.svg" style="width:16px; height:16px; filter:invert(1); opacity: 0.9;" alt="F1"></button>
 
     <div class="modal-overlay" id="add-modal">
         <div class="modal-content">

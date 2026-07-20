@@ -16,7 +16,7 @@ const ctxEdit = document.getElementById('ctx-edit');
 const ctxRemove = document.getElementById('ctx-remove');
 
 // ==========================================
-// 2. NOTES MANAGER (LEFT SIDE)
+// 2. NOTES MANAGER
 // ==========================================
 const notesTrigger = document.getElementById('notes-trigger');
 const notesPanel = document.getElementById('notes-panel');
@@ -27,18 +27,105 @@ const btnSaveNote = document.getElementById('btn-save-note');
 const editorTitle = document.getElementById('editor-title');
 const editorBody = document.getElementById('editor-body');
 const editorColor = document.getElementById('editor-color');
-const editorFont = document.getElementById('editor-font');
-const editorSize = document.getElementById('editor-size');
+
+// Floating Home UI
+const notesHomeBtn = document.getElementById('notes-home-btn');
+const floatingNotesStack = document.getElementById('floating-notes-stack');
+let isFloatingNotesVisible = localStorage.getItem('floatingNotesVisible') === 'true';
+
+if (isFloatingNotesVisible) {
+    notesHomeBtn.classList.add('active');
+    floatingNotesStack.classList.add('active');
+}
+
+notesHomeBtn.onclick = () => {
+    isFloatingNotesVisible = !isFloatingNotesVisible;
+    localStorage.setItem('floatingNotesVisible', isFloatingNotesVisible);
+    notesHomeBtn.classList.toggle('active', isFloatingNotesVisible);
+    floatingNotesStack.classList.toggle('active', isFloatingNotesVisible);
+};
 
 let appNotes = JSON.parse(localStorage.getItem('myAppNotes')) || [];
 let currentEditingId = null;
 
-notesTrigger.addEventListener('mouseenter', () => notesPanel.classList.add('active'));
+// Custom Confirmation Modal
+const confirmOverlay = document.getElementById('note-confirm-overlay');
+const btnConfirmCancel = document.getElementById('btn-confirm-cancel');
+const btnConfirmDelete = document.getElementById('btn-confirm-delete');
+let noteToDelete = null;
+
+btnConfirmCancel.onclick = () => {
+    confirmOverlay.classList.remove('active');
+    noteToDelete = null;
+};
+
+btnConfirmDelete.onclick = () => {
+    if (noteToDelete) {
+        appNotes = appNotes.filter(n => n.id !== noteToDelete);
+        localStorage.setItem('myAppNotes', JSON.stringify(appNotes));
+        renderNotesList();
+        renderFloatingNotes();
+    }
+    confirmOverlay.classList.remove('active');
+    noteToDelete = null;
+};
+
+notesTrigger.addEventListener('mouseenter', () => {
+    notesPanel.classList.add('active');
+});
 notesPanel.addEventListener('mouseleave', () => {
-    if (!notesPanel.classList.contains('editing') && document.activeElement !== editorBody && document.activeElement !== editorTitle) {
+    if (!notesPanel.classList.contains('editing') && !confirmOverlay.classList.contains('active') && document.activeElement !== editorBody && document.activeElement !== editorTitle) {
         notesPanel.classList.remove('active');
         document.querySelectorAll('.note-item').forEach(el => el.classList.remove('expanded'));
     }
+});
+
+// Custom Dropdowns Logic
+function setupDropdown(dropdownId, selectedId, optionsId, command) {
+    const dropdown = document.getElementById(dropdownId);
+    const selected = document.getElementById(selectedId);
+    const options = document.getElementById(optionsId);
+
+    selected.onclick = (e) => {
+        document.querySelectorAll('.custom-dropdown').forEach(d => {
+            if (d !== dropdown) d.classList.remove('active');
+        });
+        dropdown.classList.toggle('active');
+    };
+
+    options.querySelectorAll('.dropdown-item').forEach(item => {
+        item.onclick = (e) => {
+            selected.textContent = item.textContent;
+            dropdown.classList.remove('active');
+            if (command) {
+                document.execCommand(command, false, item.dataset.val);
+                editorBody.focus();
+            }
+        };
+    });
+}
+setupDropdown('font-dropdown', 'font-selected', 'font-options', 'fontName');
+setupDropdown('size-dropdown', 'size-selected', 'size-options', 'fontSize');
+
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('.custom-dropdown')) {
+        document.querySelectorAll('.custom-dropdown').forEach(d => d.classList.remove('active'));
+    }
+});
+
+// RTE Buttons
+document.querySelectorAll('.rte-btn').forEach(btn => {
+    btn.onclick = (e) => {
+        e.preventDefault();
+        const command = btn.dataset.command;
+        document.execCommand(command, false, null);
+        editorBody.focus();
+    };
+});
+
+editorColor.addEventListener('input', (e) => {
+    document.execCommand('foreColor', false, e.target.value);
+    editorBody.focus();
 });
 
 function openEditor(noteId = null) {
@@ -47,65 +134,47 @@ function openEditor(noteId = null) {
         const note = appNotes.find(n => n.id === noteId);
         currentEditingId = note.id;
         editorTitle.value = note.title;
-        editorBody.value = note.body;
-        editorColor.value = note.color || '#ffffff';
-        editorFont.value = note.font || "'Segoe UI', sans-serif";
-        editorSize.value = note.size || 13;
+        editorBody.innerHTML = note.body;
     } else {
         currentEditingId = null;
         editorTitle.value = '';
-        editorBody.value = '';
-        editorColor.value = '#ffffff';
-        editorFont.value = "'Segoe UI', sans-serif";
-        editorSize.value = 13;
+        editorBody.innerHTML = '';
     }
-    applyToolbarStyles();
     editorTitle.focus();
 }
 
 function closeEditor() {
     notesPanel.classList.remove('editing');
     currentEditingId = null;
+    if (!notesPanel.matches(':hover')) {
+        notesPanel.classList.remove('active');
+    }
 }
-
-function applyToolbarStyles() {
-    editorBody.style.color = editorColor.value;
-    editorBody.style.fontFamily = editorFont.value;
-    editorBody.style.fontSize = `${editorSize.value}px`;
-}
-editorColor.addEventListener('input', applyToolbarStyles);
-editorFont.addEventListener('change', applyToolbarStyles);
-editorSize.addEventListener('input', applyToolbarStyles);
 
 btnNewNote.onclick = () => openEditor(null);
 btnCancelNote.onclick = closeEditor;
 
 btnSaveNote.onclick = () => {
     const title = editorTitle.value.trim() || 'Untitled Note';
-    const body = editorBody.value;
-    const color = editorColor.value;
-    const font = editorFont.value;
-    const size = editorSize.value;
+    const body = editorBody.innerHTML;
 
     if (currentEditingId) {
         const index = appNotes.findIndex(n => n.id === currentEditingId);
-        appNotes[index] = { ...appNotes[index], title, body, color, font, size, date: Date.now() };
+        appNotes[index] = { ...appNotes[index], title, body, date: Date.now() };
     } else {
-        appNotes.push({ id: Date.now().toString(), title, body, color, font, size, date: Date.now() });
+        appNotes.push({ id: Date.now().toString(), title, body, date: Date.now() });
     }
     
     appNotes.sort((a, b) => b.date - a.date);
     localStorage.setItem('myAppNotes', JSON.stringify(appNotes));
     renderNotesList();
+    renderFloatingNotes();
     closeEditor();
 };
 
-function deleteNote(id) {
-    if (confirm("Delete this note?")) {
-        appNotes = appNotes.filter(n => n.id !== id);
-        localStorage.setItem('myAppNotes', JSON.stringify(appNotes));
-        renderNotesList();
-    }
+function deleteNoteRequest(id) {
+    noteToDelete = id;
+    confirmOverlay.classList.add('active');
 }
 
 function renderNotesList() {
@@ -118,7 +187,9 @@ function renderNotesList() {
     appNotes.forEach(note => {
         const item = document.createElement('div');
         item.className = 'note-item';
-        const customStyle = `color: ${note.color}; font-family: ${note.font}; font-size: ${note.size}px;`;
+        
+        // Backwards compatibility for old notes format
+        const contentHtml = note.body.includes('<') ? note.body : `<div style="color:${note.color||'white'}; font-family:${note.font||'inherit'}; font-size:${note.size||13}px;">${note.body}</div>`;
 
         item.innerHTML = `
             <div class="note-title-bar">
@@ -126,7 +197,7 @@ function renderNotesList() {
                 <span style="font-size:10px; color:#aaa;">▼</span>
             </div>
             <div class="note-dropdown">
-                <div class="note-preview-text" style="${customStyle}">${note.body || '<i>Empty note</i>'}</div>
+                <div class="note-preview-text">${contentHtml || '<i>Empty note</i>'}</div>
                 <div class="note-item-actions">
                     <button class="btn-edit">Edit</button>
                     <button class="btn-del">Delete</button>
@@ -140,11 +211,29 @@ function renderNotesList() {
             if (!isExpanded) item.classList.add('expanded');
         };
         item.querySelector('.btn-edit').onclick = () => openEditor(note.id);
-        item.querySelector('.btn-del').onclick = () => deleteNote(note.id);
+        item.querySelector('.btn-del').onclick = () => deleteNoteRequest(note.id);
         listContainer.appendChild(item);
     });
 }
+
+function renderFloatingNotes() {
+    floatingNotesStack.innerHTML = '';
+    appNotes.forEach(note => {
+        const item = document.createElement('div');
+        item.className = 'floating-note';
+        const contentHtml = note.body.includes('<') ? note.body : `<div style="color:${note.color||'white'}; font-family:${note.font||'inherit'}; font-size:${note.size||13}px;">${note.body}</div>`;
+        item.innerHTML = `
+            <div class="floating-note-title">
+                <span>${note.title}</span>
+            </div>
+            <div class="floating-note-content">${contentHtml || '<i>Empty note</i>'}</div>
+        `;
+        floatingNotesStack.appendChild(item);
+    });
+}
+
 renderNotesList();
+renderFloatingNotes();
 
 // ==========================================
 // 3. REMINDERS MANAGER (RIGHT SIDE)
@@ -350,8 +439,36 @@ renderReminders();
 // 4. F1 CALENDAR & COUNTDOWNS
 // ==========================================
 const f1Container = document.getElementById('f1-container');
+const f1WidgetWrapper = document.getElementById('f1-widget-wrapper');
 const f1Widget = document.getElementById('f1-widget');
 const f1Details = document.getElementById('f1-details');
+const f1CloseBtn = document.getElementById('f1-close-btn');
+const f1RestoreBtn = document.getElementById('f1-restore-btn');
+
+// F1 Widget Visibility State
+let isF1Visible = localStorage.getItem('f1WidgetVisible') !== 'false';
+
+if (!isF1Visible) {
+    f1Container.style.display = 'none';
+    f1RestoreBtn.classList.add('active');
+}
+
+f1CloseBtn.onclick = (e) => {
+    e.stopPropagation(); // prevent opening details
+    isF1Visible = false;
+    localStorage.setItem('f1WidgetVisible', 'false');
+    f1Container.style.display = 'none';
+    f1RestoreBtn.classList.add('active');
+    f1Details.classList.remove('active');
+    document.getElementById('f1-calendar-panel').classList.remove('active');
+};
+
+f1RestoreBtn.onclick = () => {
+    isF1Visible = true;
+    localStorage.setItem('f1WidgetVisible', 'true');
+    f1Container.style.display = 'flex'; // it's flex-direction column
+    f1RestoreBtn.classList.remove('active');
+};
 
 const f1Calendar2026 = [
     { name: 'Australian GP', date: new Date('2026-03-08T09:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-03-06T07:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-03-06T10:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-03-07T07:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-03-07T10:30:00+05:30') }, { name: "Race", time: new Date('2026-03-08T09:30:00+05:30') } ] },
@@ -364,20 +481,20 @@ const f1Calendar2026 = [
     { name: 'Monaco GP', date: new Date('2026-06-07T18:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-06-05T17:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-06-05T20:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-06-06T16:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-06-06T19:30:00+05:30') }, { name: "Race", time: new Date('2026-06-07T18:30:00+05:30') } ] },
     { name: 'Spanish GP', date: new Date('2026-06-14T18:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-06-12T17:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-06-12T20:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-06-13T16:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-06-13T19:30:00+05:30') }, { name: "Race", time: new Date('2026-06-14T18:30:00+05:30') } ] },
     { name: 'Austrian GP', date: new Date('2026-06-28T18:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-06-26T17:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-06-26T20:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-06-27T16:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-06-27T19:30:00+05:30') }, { name: "Race", time: new Date('2026-06-28T18:30:00+05:30') } ] },
-    { name: 'British GP', date: new Date('2026-07-05T19:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-07-03T18:00:00+05:30') }, { name: "Sprint Quali", time: new Date('2026-07-03T22:00:00+05:30') }, { name: "Sprint Race", time: new Date('2026-07-04T16:30:00+05:30') }, { name: "Qualifying", time: new Date('2026-07-04T20:30:00+05:30') }, { name: "Race", time: new Date('2026-07-05T19:30:00+05:30') } ] },
+    { name: 'British GP', date: new Date('2026-07-05T19:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-07-03T17:00:00+05:30') }, { name: "Sprint Quali", time: new Date('2026-07-03T21:00:00+05:30') }, { name: "Sprint Race", time: new Date('2026-07-04T16:30:00+05:30') }, { name: "Qualifying", time: new Date('2026-07-04T20:30:00+05:30') }, { name: "Race", time: new Date('2026-07-05T19:30:00+05:30') } ] },
     { name: 'Belgian GP', date: new Date('2026-07-19T18:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-07-17T17:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-07-17T20:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-07-18T16:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-07-18T19:30:00+05:30') }, { name: "Race", time: new Date('2026-07-19T18:30:00+05:30') } ] },
     { name: 'Hungarian GP', date: new Date('2026-07-26T18:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-07-24T17:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-07-24T20:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-07-25T16:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-07-25T19:30:00+05:30') }, { name: "Race", time: new Date('2026-07-26T18:30:00+05:30') } ] },
-    { name: 'Dutch GP', date: new Date('2026-08-23T18:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-08-21T17:00:00+05:30') }, { name: "Sprint Quali", time: new Date('2026-08-21T21:00:00+05:30') }, { name: "Sprint Race", time: new Date('2026-08-22T15:30:00+05:30') }, { name: "Qualifying", time: new Date('2026-08-22T19:30:00+05:30') }, { name: "Race", time: new Date('2026-08-23T18:30:00+05:30') } ] },
-    { name: 'Italian GP', date: new Date('2026-09-06T18:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-09-04T17:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-09-04T20:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-09-05T16:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-09-05T19:30:00+05:30') }, { name: "Race", time: new Date('2026-09-06T18:30:00+05:30') } ] },
+    { name: 'Dutch GP', date: new Date('2026-08-23T18:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-08-21T16:00:00+05:30') }, { name: "Sprint Quali", time: new Date('2026-08-21T20:00:00+05:30') }, { name: "Sprint Race", time: new Date('2026-08-22T15:30:00+05:30') }, { name: "Qualifying", time: new Date('2026-08-22T19:30:00+05:30') }, { name: "Race", time: new Date('2026-08-23T18:30:00+05:30') } ] },
+    { name: 'Italian GP', date: new Date('2026-09-06T18:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-09-04T16:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-09-04T19:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-09-05T16:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-09-05T19:30:00+05:30') }, { name: "Race", time: new Date('2026-09-06T18:30:00+05:30') } ] },
     { name: 'Spanish GP (Madrid)', date: new Date('2026-09-13T18:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-09-11T17:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-09-11T20:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-09-12T16:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-09-12T19:30:00+05:30') }, { name: "Race", time: new Date('2026-09-13T18:30:00+05:30') } ] },
-    { name: 'Azerbaijan GP', date: new Date('2026-09-26T16:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-09-24T15:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-09-24T18:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-09-25T14:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-09-25T17:30:00+05:30') }, { name: "Race", time: new Date('2026-09-26T16:30:00+05:30') } ] },
-    { name: 'Singapore GP', date: new Date('2026-10-11T17:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-10-09T16:00:00+05:30') }, { name: "Sprint Quali", time: new Date('2026-10-09T20:00:00+05:30') }, { name: "Sprint Race", time: new Date('2026-10-10T14:30:00+05:30') }, { name: "Qualifying", time: new Date('2026-10-10T18:30:00+05:30') }, { name: "Race", time: new Date('2026-10-11T17:30:00+05:30') } ] },
-    { name: 'USA GP', date: new Date('2026-10-26T01:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-10-24T00:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-10-24T03:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-10-24T23:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-10-25T02:30:00+05:30') }, { name: "Race", time: new Date('2026-10-26T01:30:00+05:30') } ] },
+    { name: 'Azerbaijan GP', date: new Date('2026-09-26T16:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-09-24T14:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-09-24T17:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-09-25T14:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-09-25T17:30:00+05:30') }, { name: "Race", time: new Date('2026-09-26T16:30:00+05:30') } ] },
+    { name: 'Singapore GP', date: new Date('2026-10-11T17:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-10-09T14:00:00+05:30') }, { name: "Sprint Quali", time: new Date('2026-10-09T18:00:00+05:30') }, { name: "Sprint Race", time: new Date('2026-10-10T14:30:00+05:30') }, { name: "Qualifying", time: new Date('2026-10-10T18:30:00+05:30') }, { name: "Race", time: new Date('2026-10-11T17:30:00+05:30') } ] },
+    { name: 'USA GP', date: new Date('2026-10-26T01:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-10-23T23:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-10-24T02:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-10-24T23:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-10-25T02:30:00+05:30') }, { name: "Race", time: new Date('2026-10-26T01:30:00+05:30') } ] },
     { name: 'Mexican GP', date: new Date('2026-11-02T01:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-10-31T00:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-10-31T03:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-10-31T23:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-11-01T02:30:00+05:30') }, { name: "Race", time: new Date('2026-11-02T01:30:00+05:30') } ] },
     { name: 'Brazilian GP', date: new Date('2026-11-08T22:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-11-06T21:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-11-07T00:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-11-07T20:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-11-07T23:30:00+05:30') }, { name: "Race", time: new Date('2026-11-08T22:30:00+05:30') } ] },
-    { name: 'Las Vegas GP', date: new Date('2026-11-22T09:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-11-20T08:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-11-20T11:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-11-21T07:30:00+05:30') }, { name: "Qualifying", time: new Date('2026-11-21T11:00:00+05:30') }, { name: "Race", time: new Date('2026-11-22T09:30:00+05:30') } ] },
-    { name: 'Qatar GP', date: new Date('2026-11-29T21:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-11-27T20:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-11-27T23:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-11-28T19:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-11-28T22:30:00+05:30') }, { name: "Race", time: new Date('2026-11-29T21:30:00+05:30') } ] },
-    { name: 'Abu Dhabi GP', date: new Date('2026-12-06T18:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-12-04T17:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-12-04T20:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-12-05T16:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-12-05T19:30:00+05:30') }, { name: "Race", time: new Date('2026-12-06T18:30:00+05:30') } ] }
+    { name: 'Las Vegas GP', date: new Date('2026-11-22T09:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-11-20T06:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-11-20T09:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-11-21T06:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-11-21T09:30:00+05:30') }, { name: "Race", time: new Date('2026-11-22T09:30:00+05:30') } ] },
+    { name: 'Qatar GP', date: new Date('2026-11-29T21:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-11-27T19:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-11-27T22:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-11-28T20:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-11-28T23:30:00+05:30') }, { name: "Race", time: new Date('2026-11-29T21:30:00+05:30') } ] },
+    { name: 'Abu Dhabi GP', date: new Date('2026-12-06T18:30:00+05:30'), sessions: [ { name: "Practice 1", time: new Date('2026-12-04T15:00:00+05:30') }, { name: "Practice 2", time: new Date('2026-12-04T18:30:00+05:30') }, { name: "Practice 3", time: new Date('2026-12-05T16:00:00+05:30') }, { name: "Qualifying", time: new Date('2026-12-05T19:30:00+05:30') }, { name: "Race", time: new Date('2026-12-06T18:30:00+05:30') } ] }
 ];
 
 function updateF1Countdown() {
@@ -385,12 +502,19 @@ function updateF1Countdown() {
     const nextRace = f1Calendar2026.find(race => race.date > now);
     
     if (nextRace) {
-        const diffMs = nextRace.date - now;
-        const daysLeft = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+        const nowDate = now.toDateString();
+        const raceDate = nextRace.date.toDateString();
         
-        if (daysLeft === 1) f1Widget.innerHTML = `🏎️ <b>${nextRace.name}</b> is Tomorrow!`;
-        else if (daysLeft === 0) f1Widget.innerHTML = `🏎️ <b>${nextRace.name}</b> is Today!`;
-        else f1Widget.innerHTML = `🏎️ <b>${daysLeft} days</b> until ${nextRace.name}`;
+        if (nowDate === raceDate) {
+            f1Widget.innerHTML = `<img src="meteor.svg" style="width:14px; height:14px; filter:invert(1); vertical-align: middle; margin-right: 4px;" alt="F1"> <b>${nextRace.name}</b> is Today!`;
+        } else {
+            const nowMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            const raceMidnight = new Date(nextRace.date.getFullYear(), nextRace.date.getMonth(), nextRace.date.getDate()).getTime();
+            const daysLeft = Math.round((raceMidnight - nowMidnight) / (1000 * 60 * 60 * 24));
+            
+            if (daysLeft === 1) f1Widget.innerHTML = `<img src="meteor.svg" style="width:14px; height:14px; filter:invert(1); vertical-align: middle; margin-right: 4px;" alt="F1"> <b>${nextRace.name}</b> is Tomorrow!`;
+            else f1Widget.innerHTML = `<img src="meteor.svg" style="width:14px; height:14px; filter:invert(1); vertical-align: middle; margin-right: 4px;" alt="F1"> <b>${daysLeft} days</b> until ${nextRace.name}`;
+        }
 
         f1Details.innerHTML = `
             <div class="f1-title">
@@ -416,7 +540,7 @@ function updateF1Countdown() {
             `;
         });
     } else {
-        f1Widget.innerHTML = `🏎️ Season finished...`;
+        f1Widget.innerHTML = `<img src="meteor.svg" style="width:14px; height:14px; filter:invert(1); vertical-align: middle; margin-right: 4px;" alt="F1"> Season finished...`;
         f1Details.innerHTML = `<div class="f1-title">No upcoming sessions</div>`;
     }
 
