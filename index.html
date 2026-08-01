@@ -147,7 +147,7 @@
 
         /* --- REMINDERS CREATOR (Right) --- */
         .reminders-trigger-zone { position: fixed; top: 0; right: 0; width: 15px; height: 100vh; z-index: 60; }
-        .reminders-panel { position: fixed; top: 15vh; right: 0; transform: translateX(100%); width: 340px; height: auto; max-height: 60vh; background: rgba(15, 15, 15, 0.85); backdrop-filter: var(--blur); border: 1px solid rgba(255, 255, 255, 0.15); border-right: none; border-radius: 20px 0 0 20px; display: flex; flex-direction: column; z-index: 61; box-shadow: -10px 0 30px rgba(0,0,0,0.5); transition: transform 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.1); padding: 20px; box-sizing: border-box; overflow-y: auto; }
+        .reminders-panel { position: fixed; top: 15vh; right: 0; transform: translateX(100%); width: 340px; height: auto; max-height: 60vh; background: rgba(15, 15, 15, 0.85); backdrop-filter: var(--blur); border: 1px solid rgba(255, 255, 255, 0.15); border-right: none; border-radius: 20px 0 0 20px; display: flex; flex-direction: column; z-index: 61; box-shadow: -10px 0 30px rgba(0,0,0,0.5); transition: transform 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.1); padding: 20px; box-sizing: border-box; overflow-y: auto; overflow-x: hidden; }
         .reminders-panel::-webkit-scrollbar { width: 4px; }
         .reminders-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
         .reminders-panel.active { transform: translateX(0); }
@@ -163,9 +163,40 @@
         .duration-box { display: flex; flex-direction: column; align-items: center; gap: 4px; background: rgba(255,255,255,0.05); padding: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); flex: 1; }
         .duration-box input { background: transparent; border: none; color: white; font-size: 20px; font-weight: 600; width: 40px; text-align: center; outline: none; font-family: 'Consolas', monospace; }
         .duration-box span { font-size: 10px; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 1px; }
-        .exact-input-box { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; background: rgba(255,255,255,0.05); padding: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); }
-        .exact-input-box input[type="time"] { background: transparent; border: none; color: white; font-size: 20px; font-weight: 600; outline: none; font-family: 'Consolas', monospace; cursor: pointer; }
-        .exact-input-box input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
+        .exact-input-box { position: relative; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 4px; background: rgba(255,255,255,0.05); padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); transition: 0.2s; }
+        .exact-input-box:hover { background: rgba(255,255,255,0.1); }
+        .custom-time-display { display: flex; align-items: center; font-size: 22px; font-weight: 700; color: white; font-family: 'Consolas', monospace; }
+        .time-manual-input { background: transparent; border: none; color: white; font-size: 22px; font-weight: 700; font-family: 'Consolas', monospace; width: 34px; text-align: center; outline: none; border-radius: 4px; padding: 2px 0; transition: background 0.2s; }
+        .time-manual-input:focus, .time-manual-input:hover { background: rgba(255,255,255,0.15); }
+        .disp-ampm-text { display: inline-block; min-width: 32px; text-align: center; cursor: pointer; border-radius: 4px; padding: 2px 0; transition: background 0.2s; }
+        .disp-ampm-text:hover { background: rgba(255,255,255,0.15); }
+        .time-dropdown-icon { margin-left: 8px; cursor: pointer; border-radius: 4px; padding: 4px; transition: background 0.2s; }
+        .time-dropdown-icon:hover { background: rgba(255,255,255,0.2); }
+        .exact-input-box > span { font-size: 10px; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 1px; pointer-events: none; }
+        
+        .custom-time-dropdown { position: absolute; bottom: 100%; left: 0; right: 0; margin-bottom: 10px; background: rgba(20, 20, 20, 0.95); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); opacity: 0; pointer-events: none; transform: translateY(10px); transition: all 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28); z-index: 10; overflow: hidden; padding: 5px; }
+        .custom-time-dropdown.active { opacity: 1; pointer-events: all; transform: translateY(0); }
+        .time-columns { display: flex; height: 160px; }
+        .time-col { flex: 1; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+        .time-col::-webkit-scrollbar { display: none; }
+        .time-option { padding: 10px 0; text-align: center; color: rgba(255,255,255,0.6); font-size: 14px; font-weight: 500; font-family: 'Consolas', monospace; cursor: pointer; transition: 0.2s; border-radius: 6px; margin: 2px; }
+        .time-option:hover { background: rgba(255,255,255,0.1); color: white; }
+        .time-option.active { background: rgba(255,255,255,0.2); color: #ffeb3b; font-weight: 700; box-shadow: 0 0 10px rgba(255,235,59,0.1); }
+        
+        /* Custom Calendar */
+        .calendar-container { width: 100%; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 8px 4px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .calendar-header span { font-size: 13px; font-weight: 600; color: white; letter-spacing: 0.5px; }
+        .cal-nav-btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; width: 24px; height: 24px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-family: monospace; font-size: 14px; transition: 0.2s; }
+        .cal-nav-btn:hover { background: rgba(255,255,255,0.15); }
+        .calendar-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 10px; color: rgba(255,255,255,0.5); font-weight: 500; text-transform: uppercase; letter-spacing: 1px; padding: 4px 0; }
+        .calendar-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+        .cal-day { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; color: white; border-radius: 6px; cursor: pointer; transition: all 0.2s; background: transparent; overflow: hidden; z-index: 1; }
+        .cal-day::before { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,0.1); border-radius: 6px; opacity: 0; transform: scale(0.7); transition: all 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.28); z-index: -1; }
+        .cal-day:not(.disabled):not(.selected):hover::before { opacity: 1; transform: scale(1); }
+        .cal-day.disabled { color: rgba(255,255,255,0.2); cursor: not-allowed; pointer-events: none; }
+        .cal-day.selected { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); box-shadow: 0 4px 10px rgba(0,0,0,0.2); transform: scale(1.05); z-index: 2; color: #ffeb3b; }
+        .cal-day.empty { pointer-events: none; background: transparent; }
 
         /* --- ACTIVE REMINDERS STACK WITH ANIMATED WINDOWS --- */
         .active-reminders-stack { position: fixed; top: 30px; right: 30px; display: flex; flex-direction: column; gap: 12px; z-index: 55; transition: transform 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.1); }
@@ -366,10 +397,35 @@
                 </div>
             </div>
         </div>
-        <div class="time-section" id="section-exact">
+        <div class="time-section" id="section-exact" style="flex-direction: column;">
+            <div class="calendar-container" id="rem-calendar">
+                <div class="calendar-header">
+                    <button class="cal-nav-btn" id="cal-prev">&lt;</button>
+                    <span id="cal-month-year">Month 2026</span>
+                    <button class="cal-nav-btn" id="cal-next">&gt;</button>
+                </div>
+                <div class="calendar-weekdays">
+                    <div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div><div>Su</div>
+                </div>
+                <div class="calendar-days" id="cal-days-grid"></div>
+            </div>
             <div class="exact-input-box">
-                <input type="time" id="rem-exact-time">
+                <div class="custom-time-display">
+                    <input type="text" id="disp-hr" class="time-manual-input" value="12" maxlength="2" title="Hours">:<input type="text" id="disp-min" class="time-manual-input" value="00" maxlength="2" title="Minutes">&nbsp;<span id="disp-ampm" class="disp-ampm-text" title="Toggle AM/PM">PM</span>
+                    <svg id="time-dropdown-trigger" class="time-dropdown-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" title="Open Picker"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                </div>
                 <span>Clock Time</span>
+                
+                <div class="custom-time-dropdown" id="custom-time-dropdown">
+                    <div class="time-columns">
+                        <div class="time-col" id="col-hr"></div>
+                        <div class="time-col" id="col-min"></div>
+                        <div class="time-col" id="col-ampm">
+                            <div class="time-option ampm-opt" data-val="AM">AM</div>
+                            <div class="time-option ampm-opt" data-val="PM">PM</div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
         <div class="editor-actions">

@@ -257,8 +257,174 @@ let activeMode = 'duration';
 let myReminders = JSON.parse(localStorage.getItem('myReminders')) || [];
 const circumference = 2 * Math.PI * 19; 
 
-const nowTime = new Date();
-remExact.value = nowTime.toTimeString().slice(0,5);
+// Custom Time Picker Logic
+const timePickerInitDate = new Date();
+let selHr = timePickerInitDate.getHours() % 12 || 12;
+let selMin = timePickerInitDate.getMinutes();
+let selAmPm = timePickerInitDate.getHours() >= 12 ? 'PM' : 'AM';
+
+const dispHr = document.getElementById('disp-hr');
+const dispMin = document.getElementById('disp-min');
+const dispAmPm = document.getElementById('disp-ampm');
+const timeDropdownTrigger = document.getElementById('time-dropdown-trigger');
+const customTimeDropdown = document.getElementById('custom-time-dropdown');
+const colHr = document.getElementById('col-hr');
+const colMin = document.getElementById('col-min');
+
+function padZero(num) { return num < 10 ? '0'+num : num; }
+
+function updateTimeDisplay() {
+    dispHr.value = padZero(selHr);
+    dispMin.value = padZero(selMin);
+    dispAmPm.innerText = selAmPm;
+    
+    document.querySelectorAll('#col-hr .time-option').forEach(el => {
+        el.classList.toggle('active', parseInt(el.dataset.val) === selHr);
+    });
+    document.querySelectorAll('#col-min .time-option').forEach(el => {
+        el.classList.toggle('active', parseInt(el.dataset.val) === selMin);
+    });
+    document.querySelectorAll('.ampm-opt').forEach(el => {
+        el.classList.toggle('active', el.dataset.val === selAmPm);
+    });
+}
+
+// Spacers for scroll
+const hrTopSpacer = document.createElement('div'); hrTopSpacer.className = 'col-spacer'; colHr.appendChild(hrTopSpacer);
+const minTopSpacer = document.createElement('div'); minTopSpacer.className = 'col-spacer'; colMin.appendChild(minTopSpacer);
+
+for (let i = 1; i <= 12; i++) {
+    const opt = document.createElement('div');
+    opt.className = 'time-option';
+    opt.dataset.val = i;
+    opt.innerText = padZero(i);
+    opt.onclick = (e) => { e.stopPropagation(); selHr = i; updateTimeDisplay(); };
+    colHr.appendChild(opt);
+}
+for (let i = 0; i < 60; i++) {
+    const opt = document.createElement('div');
+    opt.className = 'time-option';
+    opt.dataset.val = i;
+    opt.innerText = padZero(i);
+    opt.onclick = (e) => { e.stopPropagation(); selMin = i; updateTimeDisplay(); };
+    colMin.appendChild(opt);
+}
+
+const hrBotSpacer = document.createElement('div'); hrBotSpacer.className = 'col-spacer'; colHr.appendChild(hrBotSpacer);
+const minBotSpacer = document.createElement('div'); minBotSpacer.className = 'col-spacer'; colMin.appendChild(minBotSpacer);
+
+document.querySelectorAll('.ampm-opt').forEach(el => {
+    el.onclick = (e) => { e.stopPropagation(); selAmPm = el.dataset.val; updateTimeDisplay(); };
+});
+
+timeDropdownTrigger.onclick = (e) => {
+    e.stopPropagation();
+    customTimeDropdown.classList.toggle('active');
+};
+
+document.addEventListener('click', (e) => {
+    if (!timeDropdownTrigger.contains(e.target) && !customTimeDropdown.contains(e.target)) {
+        customTimeDropdown.classList.remove('active');
+    }
+});
+
+// Manual Input Handling
+dispHr.onclick = (e) => { e.stopPropagation(); dispHr.select(); };
+dispMin.onclick = (e) => { e.stopPropagation(); dispMin.select(); };
+
+dispHr.onchange = () => {
+    let val = parseInt(dispHr.value) || 12;
+    if (val < 1) val = 12;
+    if (val > 12) val = 12;
+    selHr = val;
+    updateTimeDisplay();
+};
+
+dispMin.onchange = () => {
+    let val = parseInt(dispMin.value) || 0;
+    if (val < 0) val = 0;
+    if (val > 59) val = 59;
+    selMin = val;
+    updateTimeDisplay();
+};
+
+dispAmPm.onclick = (e) => {
+    e.stopPropagation();
+    selAmPm = selAmPm === 'AM' ? 'PM' : 'AM';
+    updateTimeDisplay();
+};
+
+updateTimeDisplay();
+// Calendar Logic
+const calMonthYear = document.getElementById('cal-month-year');
+const calDaysGrid = document.getElementById('cal-days-grid');
+const calPrev = document.getElementById('cal-prev');
+const calNext = document.getElementById('cal-next');
+
+let calCurrentDate = new Date();
+let calActiveMonth = calCurrentDate.getMonth();
+let calActiveYear = calCurrentDate.getFullYear();
+let selectedCalDate = new Date(calCurrentDate);
+
+const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function renderCalendar() {
+    calDaysGrid.innerHTML = '';
+    calMonthYear.innerText = `${monthNames[calActiveMonth]} ${calActiveYear}`;
+    
+    const firstDay = new Date(calActiveYear, calActiveMonth, 1).getDay();
+    const daysInMonth = new Date(calActiveYear, calActiveMonth + 1, 0).getDate();
+    
+    // Adjust first day (Monday = 0, Sunday = 6)
+    const startDay = firstDay === 0 ? 6 : firstDay - 1;
+    
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    
+    for (let i = 0; i < startDay; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'cal-day empty';
+        calDaysGrid.appendChild(empty);
+    }
+    
+    for (let i = 1; i <= daysInMonth; i++) {
+        const dayDiv = document.createElement('div');
+        dayDiv.className = 'cal-day';
+        dayDiv.innerText = i;
+        
+        const cellDate = new Date(calActiveYear, calActiveMonth, i);
+        
+        if (cellDate < today) {
+            dayDiv.classList.add('disabled');
+        } else {
+            dayDiv.onclick = (e) => {
+                e.stopPropagation(); // Prevents panel from closing
+                selectedCalDate = new Date(calActiveYear, calActiveMonth, i);
+                renderCalendar();
+            };
+        }
+        
+        if (selectedCalDate.getDate() === i && selectedCalDate.getMonth() === calActiveMonth && selectedCalDate.getFullYear() === calActiveYear) {
+            dayDiv.classList.add('selected');
+        }
+        
+        calDaysGrid.appendChild(dayDiv);
+    }
+}
+
+calPrev.onclick = () => {
+    calActiveMonth--;
+    if (calActiveMonth < 0) { calActiveMonth = 11; calActiveYear--; }
+    renderCalendar();
+};
+
+calNext.onclick = () => {
+    calActiveMonth++;
+    if (calActiveMonth > 11) { calActiveMonth = 0; calActiveYear++; }
+    renderCalendar();
+};
+
+renderCalendar();
 
 remindersTrigger.addEventListener('mouseenter', () => {
     remindersPanel.classList.add('active');
@@ -303,12 +469,21 @@ document.getElementById('btn-save-reminder').onclick = () => {
         if (h === 0 && m === 0) return; 
         targetMs = Date.now() + (h * 3600000) + (m * 60000);
     } else {
-        if (!remExact.value) return;
-        const [hours, mins] = remExact.value.split(':').map(Number);
-        const targetDate = new Date();
+        let hours = selHr;
+        if (selAmPm === 'PM' && hours !== 12) hours += 12;
+        if (selAmPm === 'AM' && hours === 12) hours = 0;
+        const mins = selMin;
+
+        const targetDate = new Date(selectedCalDate);
         targetDate.setHours(hours, mins, 0, 0);
+        
         if (targetDate.getTime() <= Date.now()) {
-            targetDate.setDate(targetDate.getDate() + 1);
+            const today = new Date();
+            if (targetDate.getDate() === today.getDate() && targetDate.getMonth() === today.getMonth() && targetDate.getFullYear() === today.getFullYear()) {
+                targetDate.setDate(targetDate.getDate() + 1);
+            } else {
+                return; // cannot set for a past time on a future/past date
+            }
         }
         targetMs = targetDate.getTime();
     }
