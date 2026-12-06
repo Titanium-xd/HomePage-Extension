@@ -1768,9 +1768,10 @@ var LiquidGlass = class _LiquidGlass {
   // ────────────────────────────────────────────
   // Constructor (prefer LiquidGlass.init)
   // ────────────────────────────────────────────
-  constructor({ root, glassElements, defaults = {} }) {
+  constructor({ root, glassElements, defaults = {}, skipContentCapture = false }) {
     /** Current frames-per-second (updated every frame). */
     this.fps = 0;
+    this._skipContentCapture = Boolean(skipContentCapture);
     this._running = false;
     this._rafId = 0;
     this._hasDynamic = false;
@@ -1865,9 +1866,11 @@ var LiquidGlass = class _LiquidGlass {
     this._hasDynamic = this._detectDynamic();
     this._sortedChildren = this._getSortedChildren();
     this._handleResize();
-    await this.capture.prefetchFontEmbedCSS();
-    await this._captureGlassContent();
-    await this._prewarmStaticCaptures();
+    if (!this._skipContentCapture) {
+      await this.capture.prefetchFontEmbedCSS();
+      await this._captureGlassContent();
+      await this._prewarmStaticCaptures();
+    }
     window.addEventListener("resize", this._onResize);
     this.root.addEventListener("pointerdown", this._onPointerDown);
     window.addEventListener("pointermove", this._onPointerMove);
@@ -1885,7 +1888,7 @@ var LiquidGlass = class _LiquidGlass {
           continue;
         }
         if (owner) {
-          this._glassContentDirty.add(owner);
+          if (!this._skipContentCapture) this._glassContentDirty.add(owner);
           this._markGlassAndDependents(owner);
         }
       }

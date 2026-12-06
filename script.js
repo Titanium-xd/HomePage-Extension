@@ -115,7 +115,8 @@ async function initHudGlass() {
     hudGlass = await LiquidGlass.init({
         root: lgRoot,
         glassElements: elements,
-        defaults: GLASS_PILL_DEFAULTS
+        defaults: GLASS_PILL_DEFAULTS,
+        skipContentCapture: true
     });
     document.body.classList.add('lg-hud-active');
 }
@@ -127,7 +128,8 @@ async function initPanelsGlass() {
     panelsGlass = await LiquidGlass.init({
         root: lgPanelsRoot,
         glassElements: elements,
-        defaults: GLASS_PANEL_DEFAULTS
+        defaults: GLASS_PANEL_DEFAULTS,
+        skipContentCapture: true
     });
     document.body.classList.add('lg-panels-active');
 }
@@ -143,7 +145,8 @@ async function initShortcutsGlass() {
     shortcutsGlass = await LiquidGlass.init({
         root: shortcutsRoot,
         glassElements: tiles,
-        defaults: GLASS_SHORTCUT_DEFAULTS
+        defaults: GLASS_SHORTCUT_DEFAULTS,
+        skipContentCapture: true
     });
     document.body.classList.add('lg-shortcuts-active');
 }
@@ -160,7 +163,8 @@ async function initFloatingNotesGlass() {
     floatingNotesGlass = await LiquidGlass.init({
         root: floatingNotesRoot,
         glassElements: cards,
-        defaults: { ...GLASS_PANEL_DEFAULTS, blurAmount: 0.34, cornerRadius: 14, zRadius: 20, brightness: -0.24 }
+        defaults: { ...GLASS_PANEL_DEFAULTS, blurAmount: 0.34, cornerRadius: 14, zRadius: 20, brightness: -0.24 },
+        skipContentCapture: true
     });
     document.body.classList.add('lg-notes-active');
     cards.forEach(el => syncGlassDuringTransition(floatingNotesGlass, el, 360));
@@ -1614,8 +1618,5 @@ document.addEventListener('click', (e) => {
     }
 });
 
-Promise.all([initHudGlass(), initShortcutsGlass()]).then(() => {
-    const schedulePanels = window.requestIdleCallback || ((fn) => setTimeout(fn, 60));
-    schedulePanels(() => initPanelsGlass());
-});
+Promise.all([initHudGlass(), initShortcutsGlass(), initPanelsGlass()]);
 checkFreeGames(false);
