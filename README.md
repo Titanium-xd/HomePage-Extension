@@ -9,10 +9,11 @@ A beautiful, premium, and clutter-free browser start page designed to replace yo
 ## ✨ Features
 
 - **🌐 Customizable Shortcuts Grid**: Add, edit, or remove your favorite shortcuts easily. Right-click any shortcut to edit its details or remove it. Toggle the entire grid visibility with the button at the top.
-- **🏎️ Real-Time F1 Tracker**: Tracks the upcoming 2026 F1 Grand Prix and sessions (Practice, Qualifying, Sprint, and Race) with live countdown timers. Includes a full 2026 race calendar!
+- **🏎️ Real-Time F1 Tracker**: Tracks the upcoming 2027 F1 Grand Prix and sessions (Practice, Qualifying, Sprint, and Race) in IST with live countdown timers. Includes the full 24-race 2027 calendar with Sprint markers and automatic schedule syncing!
+- **🎁 Free Games Notifier (Steam & Epic)**: Checks for limited-time free-to-claim games on Steam and Epic Games Store, shows a one-time popup with thumbnail and details, and lets you filter by **Both**, **Epic**, **Steam**, or **Off**.
 - **📝 Slide-Out Notes Manager**: Hover your mouse on the **far left edge** of the screen to slide out a notepad. Write, color-code, choose fonts, and resize notes that save automatically.
 - **⏰ Slide-Out Reminders Manager**: Hover your mouse on the **far right edge** of the screen to slide out a quick reminder creator. Set countdown timers ("In...") or exact clock timers ("At...") that display beautiful concentric progress rings in the top-right corner.
-- **🎨 Glassmorphism & High-Quality Wallpaper**: Sleek translucent cards, smooth scale/slide animations, and modern typography.
+- **🎨 WebGL Liquid Glass & High-Quality Wallpaper**: Powered by `@ybouane/liquidglass` WebGL shaders for realistic refraction, chromatic aberration, and Fresnel edge lighting across windows, pills, and shortcuts.
 
 ---
 
@@ -65,7 +66,10 @@ Since this is a custom-built unpacked browser extension, you and your friends ca
   - The countdown in the bottom right updates automatically using your computer's local time.
   - Click on the F1 widget text (e.g., *7 days until Spanish GP*) to expand the session schedule details.
   - In the session list, click any session time (green text) to **toggle between absolute local time and a relative countdown** (e.g. `in 2d 5h`).
-  - Click the small **Red Icon** at the top-left of the expanded panel to view the **full 2026 season calendar**.
+  - Click the small **Red Icon** at the top-left of the expanded panel to view the **full 2027 season calendar**.
+- **Free Games Notifier**:
+  - Click the **Free Games** pill in the top-left corner to view active limited-time free games on Steam and Epic Games Store.
+  - Switch between **Both**, **Epic**, **Steam**, or **Off** to customize notifications. New freebies pop up once with thumbnail, price, and claim link.
 
 ---
 
