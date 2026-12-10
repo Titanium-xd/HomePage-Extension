@@ -1395,6 +1395,10 @@ function renderFreeGamesList() {
             const orig = document.createElement('span');
             orig.textContent = `· ${game.originalPrice} → Free`;
             meta.appendChild(orig);
+        } else {
+            const freeLbl = document.createElement('span');
+            freeLbl.textContent = '· Free to keep';
+            meta.appendChild(freeLbl);
         }
 
         const endLine = document.createElement('div');
@@ -1426,9 +1430,9 @@ async function fetchEpicFreeGames() {
     const games = [];
 
     elements.forEach(el => {
-        if (el.status !== 'ACTIVE') return;
+        if (el.status !== 'ACTIVE' || /^mystery game\b/i.test(el.title || '')) return;
         const totalPrice = el.price?.totalPrice;
-        if (!totalPrice || totalPrice.discountPrice !== 0 || totalPrice.originalPrice <= 0) return;
+        if (!totalPrice || totalPrice.discountPrice !== 0) return;
 
         const offerGroups = el.promotions?.promotionalOffers || [];
         let activeOffer = null;
@@ -1447,6 +1451,7 @@ async function fetchEpicFreeGames() {
 
         const keyImages = el.keyImages || [];
         const imgObj = keyImages.find(k => k.type === 'OfferImageWide')
+            || keyImages.find(k => k.type === 'DieselStoreFrontWide')
             || keyImages.find(k => k.type === 'Thumbnail')
             || keyImages.find(k => k.type === 'OfferImageTall');
         const slug = el.catalogNs?.mappings?.[0]?.pageSlug
@@ -1462,7 +1467,7 @@ async function fetchEpicFreeGames() {
             store: 'epic',
             title: el.title,
             description: el.description || 'Limited-time free game on Epic Games Store.',
-            originalPrice: totalPrice.fmtPrice?.originalPrice || '',
+            originalPrice: totalPrice.originalPrice > 0 ? (totalPrice.fmtPrice?.originalPrice || '') : '',
             endDate: activeOffer.endDate,
             thumbnail: imgObj ? imgObj.url : '',
             url: storeUrl
@@ -1492,7 +1497,7 @@ async function fetchSteamFreeGames() {
             }
         } catch (e) { /* fallback to search metadata */ }
 
-        if (details && (details.is_free || details.price_overview?.discount_percent !== 100)) {
+        if (details && details.price_overview?.discount_percent !== 100) {
             return null;
         }
 
@@ -1574,6 +1579,9 @@ fgPill.addEventListener('click', (e) => {
     e.stopPropagation();
     fgPopup.classList.remove('active');
     fgPanel.classList.toggle('active');
+    if (fgPanel.classList.contains('active')) {
+        updateFilterButtonsUI();
+    }
     syncMainGlass(fgPanel, 300);
 });
 
