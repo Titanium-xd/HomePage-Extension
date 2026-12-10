@@ -2,7 +2,7 @@
 
 A beautiful, premium, and clutter-free browser start page designed to replace your default new tab. It features a modern glassmorphism design, responsive layouts, customizable shortcuts, a left slide-out notes manager, a right slide-out reminders manager, and a real-time Formula 1 countdown tracker & calendar.
 
-![Start Page Preview](wallpaper.jpg) *(Replace with a screenshot of your page if desired!)*
+![Start Page Preview](wallpaper.jpg?raw=true) *(Replace with a screenshot of your page if desired!)*
 
 ---
 
